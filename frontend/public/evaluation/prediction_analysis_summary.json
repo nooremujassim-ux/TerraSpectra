@@ -82,8 +82,8 @@
             "test_samples": 1024,
             "data_type": "Synthetic mock data",
             "limitations": [
-                "5x5 patches near the training boundary may overlap the test region.",
-                "Results are not independent real-world validation."
+                "The spatial masks separate 5x5 training and test patches; no direct patch overlap occurs under this protocol.",
+                "Evaluation uses one synthetic scene and does not constitute independent real-world validation."
             ]
         }
     },
@@ -126,8 +126,8 @@
             "test_samples": 1024,
             "data_type": "Synthetic mock data",
             "limitations": [
-                "5x5 patches near the training boundary may overlap the test region.",
-                "Results are not independent real-world validation."
+                "The spatial masks separate 5x5 training and test patches; no direct patch overlap occurs under this protocol.",
+                "Evaluation uses one synthetic scene and does not constitute independent real-world validation."
             ]
         }
     }
