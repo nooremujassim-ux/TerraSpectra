@@ -22,6 +22,7 @@ function ModelEvaluation() {
   const [selectedModel, setSelectedModel] = useState('CNN V2')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [confidenceData, setConfidenceData] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -54,6 +55,42 @@ function ModelEvaluation() {
     }
 
     loadReport()
+    fetch('/cnn_predictions.json')
+  .then((response) => {
+    if (!response.ok) {
+      throw new Error('Unable to load CNN prediction data.')
+    }
+    return response.json()
+  })
+  .then((data) => {
+    if (!cancelled) {
+      const pixels = data.pixels ?? []
+
+      const confidence = pixels.map((pixel) =>
+        pixel.predicted_class === 1
+          ? pixel.stressed_probability
+          : 1 - pixel.stressed_probability
+      )
+
+      const high = confidence.filter((value) => value >= 0.9).length
+      const medium = confidence.filter(
+        (value) => value >= 0.7 && value < 0.9
+      ).length
+      const low = confidence.filter((value) => value < 0.7).length
+
+      setConfidenceData({
+        total: confidence.length,
+        average: confidence.length
+          ? confidence.reduce((sum, value) => sum + value, 0) /
+            confidence.length
+          : 0,
+        high,
+        medium,
+        low,
+      })
+    }
+  })
+  .catch((err) => console.error('Confidence analysis:', err))
 
     return () => {
       cancelled = true
@@ -341,6 +378,67 @@ function ModelEvaluation() {
                   </figure>
                 </div>
               </section>
+                            {selectedModel === 'CNN V2' && confidenceData && (
+                <section className="panel evaluation-panel">
+                  <div className="panel-header">
+                    <div>
+                      <div className="eyebrow">PREDICTION RELIABILITY</div>
+                      <h3>Prediction Confidence Analysis</h3>
+                      <p>
+                        Confidence is calculated from the probability of
+                        the predicted class for each exported pixel.
+                      </p>
+                    </div>
+                    <span className="panel-tag">CNN V2</span>
+                  </div>
+
+                  <div className="evaluation-visual-grid">
+                    <div>
+                      <h4>Average Confidence</h4>
+                      <h2>{(confidenceData.average * 100).toFixed(2)}%</h2>
+                      <p>
+                        Analyzed pixels: {confidenceData.total.toLocaleString()}
+                      </p>
+                    </div>
+                    <div>
+                      <h4>Confidence Distribution</h4>
+
+                      {[
+                        { label: 'High (≥90%)', count: confidenceData.high },
+                        { label: 'Medium (70–90%)', count: confidenceData.medium },
+                        { label: 'Low (<70%)', count: confidenceData.low },
+                      ].map((item) => (
+                        <div className="comparison-metric" key={item.label}>
+                          <span>{item.label}</span>
+                          <div className="distribution-track">
+                            <div
+                              className="distribution-fill healthy-fill"
+                              style={{
+                                width: `${
+                                  confidenceData.total
+                                    ? (item.count / confidenceData.total) * 100
+                                    : 0
+                                }%`,
+                              }}
+                            />
+                          </div>
+                          <strong>{item.count.toLocaleString()}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="evaluation-notice">
+                    <strong>Confidence interpretation</strong>
+                    <p>
+                      Confidence and accuracy measure different things.
+                      These values describe prediction probabilities for
+                      the exported synthetic scene and do not establish
+                      real-world prediction reliability.
+                    </p>
+                  </div>
+                </section>
+              )}
             </>
           )}
         </>
