@@ -79,15 +79,33 @@ function ModelEvaluation() {
       const low = confidence.filter((value) => value < 0.7).length
 
       setConfidenceData({
-        total: confidence.length,
-        average: confidence.length
-          ? confidence.reduce((sum, value) => sum + value, 0) /
-            confidence.length
-          : 0,
-        high,
-        medium,
-        low,
-      })
+  total: confidence.length,
+  average: confidence.length
+    ? confidence.reduce((sum, value) => sum + value, 0) /
+      confidence.length
+    : 0,
+  high,
+  medium,
+  low,
+  heatmap: pixels.map((pixel) => {
+    const value =
+      pixel.predicted_class === 1
+        ? pixel.stressed_probability
+        : 1 - pixel.stressed_probability
+
+    return {
+      row: pixel.row,
+      col: pixel.col,
+      confidence: value,
+      band:
+        value >= 0.9
+          ? 'high'
+          : value >= 0.7
+            ? 'medium'
+            : 'low',
+    }
+  }),
+})
     }
   })
   .catch((err) => console.error('Confidence analysis:', err))
@@ -427,6 +445,27 @@ function ModelEvaluation() {
                       ))}
                     </div>
                   </div>
+                  <div className="confidence-heatmap-container">
+  <h4>Spatial Confidence Heatmap</h4>
+
+  <div className="confidence-heatmap">
+    {[...confidenceData.heatmap]
+      .sort((a, b) => a.row - b.row || a.col - b.col)
+      .map((pixel) => (
+        <div
+          key={`${pixel.row}-${pixel.col}`}
+          className={`confidence-heatmap-cell ${pixel.band}`}
+          title={`Row: ${pixel.row}, Column: ${pixel.col}, Confidence: ${(pixel.confidence * 100).toFixed(2)}%`}
+        />
+      ))}
+  </div>
+
+  <div className="confidence-heatmap-legend">
+    <span><i className="confidence-legend-dot high" /> High (≥90%)</span>
+    <span><i className="confidence-legend-dot medium" /> Medium (70–90%)</span>
+    <span><i className="confidence-legend-dot low" /> Low (&lt;70%)</span>
+  </div>
+</div>
 
                   <div className="evaluation-notice">
                     <strong>Confidence interpretation</strong>

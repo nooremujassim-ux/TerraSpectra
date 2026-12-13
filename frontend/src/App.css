@@ -1276,3 +1276,75 @@ button {
   background: #304b36;
   color: #d0f5cb;
 }
+
+/* Spatial prediction confidence heatmap */
+.confidence-heatmap-container {
+  width: 100%;
+  max-width: 520px;
+  margin: 20px auto;
+  padding: 16px;
+  border: 1px solid #293c31;
+  border-radius: 10px;
+  background: #17241d;
+}
+
+.confidence-heatmap {
+  display: grid;
+  grid-template-columns: repeat(64, minmax(0, 1fr));
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #26352b;
+}
+
+.confidence-heatmap-cell {
+  min-width: 0;
+  min-height: 0;
+}
+
+.confidence-heatmap-cell.high {
+  background: #22c55e;
+}
+
+.confidence-heatmap-cell.medium {
+  background: #eab308;
+}
+
+.confidence-heatmap-cell.low {
+  background: #ef4444;
+}
+
+.confidence-heatmap-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 15px;
+}
+
+.confidence-heatmap-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #c3d0c7;
+  font-size: 11px;
+}
+
+.confidence-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.confidence-legend-dot.high {
+  background: #22c55e;
+}
+
+.confidence-legend-dot.medium {
+  background: #eab308;
+}
+
+.confidence-legend-dot.low {
+  background: #ef4444;
+}
