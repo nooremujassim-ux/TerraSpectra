@@ -33,6 +33,29 @@ class HybridGradCAM:
         self.gradients = grad_output[0].detach()
 
     def generate(self, inputs, target_class=None):
+        if not isinstance(inputs, torch.Tensor):
+            raise TypeError("inputs must be a torch.Tensor")
+
+        if inputs.ndim != 5:
+            raise ValueError(
+                "Expected input shape (batch, 1, bands, height, width)"
+            )
+
+        if inputs.shape[0] == 0:
+            raise ValueError("Input batch must not be empty")
+
+        expected_shape = (
+            1,
+            self.model.num_bands,
+            self.model.patch_size,
+            self.model.patch_size,
+        )
+
+        if tuple(inputs.shape[1:]) != expected_shape:
+            raise ValueError(
+                f"Expected input dimensions {expected_shape}, "
+                f"received {tuple(inputs.shape[1:])}"
+            )
         self.model.eval()
         self.model.zero_grad(set_to_none=True)
 
@@ -40,15 +63,52 @@ class HybridGradCAM:
 
         outputs = self.model(inputs)
 
+        num_classes = outputs.shape[1]
+
         if target_class is None:
             target_class = outputs.argmax(dim=1)
 
-        if isinstance(target_class, int):
+        elif isinstance(target_class, int):
             target_class = torch.full(
                 (inputs.shape[0],),
                 target_class,
                 device=inputs.device,
                 dtype=torch.long,
+            )
+
+        elif isinstance(target_class, torch.Tensor):
+            if target_class.ndim != 1:
+                raise ValueError(
+                    "target_class tensor must be one-dimensional"
+                )
+
+            if target_class.shape[0] != inputs.shape[0]:
+                raise ValueError(
+                    "target_class batch size must match input batch size"
+                )
+
+            if target_class.dtype not in (
+                torch.int8,
+                torch.int16,
+                torch.int32,
+                torch.int64,
+                torch.uint8,
+            ):
+                raise TypeError("target_class tensor must contain integers")
+
+            target_class = target_class.to(
+                device=outputs.device,
+                dtype=torch.long,
+            )
+
+        else:
+            raise TypeError(
+                "target_class must be an integer or a tensor of integers"
+            )
+
+        if torch.any(target_class < 0) or torch.any(target_class >= num_classes):
+            raise ValueError(
+                f"target_class values must be between 0 and {num_classes - 1}"
             )
 
         scores = outputs.gather(
