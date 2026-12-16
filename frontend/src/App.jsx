@@ -1,10 +1,8 @@
-
-import { useEffect, useMemo, useState } from 'react'
-import { DeckGL } from '@deck.gl/react'
-import { COORDINATE_SYSTEM, OrthographicView } from '@deck.gl/core'
-import { ScatterplotLayer } from '@deck.gl/layers'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import './App.css'
 import ModelEvaluation from './ModelEvaluation'
+
+const SpatialMap = lazy(() => import('./SpatialMap'))
 
 function App() {
   const [activeSection, setActiveSection] = useState(
@@ -22,6 +20,7 @@ function App() {
       window.removeEventListener('hashchange', updateActiveSection)
     }
   }, [])
+
   const [dataset, setDataset] = useState(null)
   const [predictions, setPredictions] = useState(null)
   const [spatialAnalysis, setSpatialAnalysis] = useState(null)
@@ -187,42 +186,6 @@ function App() {
     return (totalProbability / pixelData.length) * 100
   }, [dataMode, pixelData])
 
-  // Deck.gl pixel visualization.
-  const layers = [
-    new ScatterplotLayer({
-      id: 'hyperspectral-pixels',
-      data: filteredPixels,
-      coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
-      getPosition: (pixel) => pixel.position,
-      getRadius: 0.42,
-      radiusUnits: 'common',
-      radiusMinPixels: 2,
-      radiusMaxPixels: 8,
-      getFillColor: (pixel) =>
-        pixel.stressed
-          ? [239, 91, 91, 230]
-          : [64, 190, 137, 220],
-      stroked: false,
-      pickable: true,
-      autoHighlight: true,
-      highlightColor: [255, 255, 255, 180],
-      updateTriggers: {
-        getFillColor: [showHealthy, showStressed, dataMode],
-      },
-    }),
-  ]
-
-  const initialViewState = {
-    longitude: 0,
-    latitude: 0,
-    target: [32, 32, 0],
-    zoom: 3.2,
-    minZoom: 1,
-    maxZoom: 8,
-    pitch: 0,
-    bearing: 0,
-  }
-
   const selectDataMode = (mode) => {
     setDataMode(mode)
     setShowHealthy(true)
@@ -245,27 +208,62 @@ function App() {
         <div className="sidebar-label">WORKSPACE</div>
 
         <nav className="navigation">
-          <a className={activeSection === '#overview' ? 'nav-item active' : 'nav-item'} href="#overview">
+          <a
+            className={
+              activeSection === '#overview'
+                ? 'nav-item active'
+                : 'nav-item'
+            }
+            href="#overview"
+          >
             <span>D</span>
             Dashboard
           </a>
 
-          <a className={activeSection === '#analysis' ? 'nav-item active' : 'nav-item'} href="#analysis">
+          <a
+            className={
+              activeSection === '#analysis'
+                ? 'nav-item active'
+                : 'nav-item'
+            }
+            href="#analysis"
+          >
             <span>C</span>
             Crop Analysis
           </a>
 
-          <a className={activeSection === '#visualization' ? 'nav-item active' : 'nav-item'} href="#visualization">
+          <a
+            className={
+              activeSection === '#visualization'
+                ? 'nav-item active'
+                : 'nav-item'
+            }
+            href="#visualization"
+          >
             <span>S</span>
             Spectral Map
           </a>
 
-          <a className={activeSection === '#evaluation' ? 'nav-item active' : 'nav-item'} href="#evaluation">
+          <a
+            className={
+              activeSection === '#evaluation'
+                ? 'nav-item active'
+                : 'nav-item'
+            }
+            href="#evaluation"
+          >
             <span>M</span>
             Model Evaluation
           </a>
 
-          <a className={activeSection === '#dataset' ? 'nav-item active' : 'nav-item'} href="#dataset">
+          <a
+            className={
+              activeSection === '#dataset'
+                ? 'nav-item active'
+                : 'nav-item'
+            }
+            href="#dataset"
+          >
             <span>I</span>
             Dataset Details
           </a>
@@ -605,34 +603,20 @@ function App() {
 
             <div className="map-container">
               {activeData && (
-                <DeckGL
-                  views={new OrthographicView()}
-                  initialViewState={initialViewState}
-                  controller={true}
-                  layers={layers}
-                  getTooltip={({ object }) => {
-                    if (!object) return null
-
-                    const details = [
-                      `${object.stressed ? 'Stressed' : 'Healthy'} pixel`,
-                      `Position: ${object.position.join(', ')}`,
-                    ]
-
-                    if (dataMode === 'predictions') {
-                      details.push(
-                        `Stressed probability: ${(object.stressed_probability * 100).toFixed(2)}%`
-                      )
-                    } else {
-                      details.push(
-                        `Mean spectral value: ${object.value}`
-                      )
-                    }
-
-                    return {
-                      text: details.join('\n'),
-                    }
-                  }}
-                />
+                <Suspense
+                  fallback={
+                    <div className="loading-message">
+                      Loading spatial visualization...
+                    </div>
+                  }
+                >
+                  <SpatialMap
+                    filteredPixels={filteredPixels}
+                    showHealthy={showHealthy}
+                    showStressed={showStressed}
+                    dataMode={dataMode}
+                  />
+                </Suspense>
               )}
             </div>
 
@@ -792,7 +776,7 @@ function App() {
                 setViewMode('all')
               }}
             >
-               Reset Visualization
+              Reset Visualization
             </button>
           </div>
         </section>
