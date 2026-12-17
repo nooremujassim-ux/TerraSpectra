@@ -171,3 +171,36 @@ def test_gradcam_rejects_non_integer_target_tensor(model, sample):
             )
     finally:
         explainer.close()
+
+def test_gradcam_context_manager_removes_hooks(model):
+    target_layer = model.cnn[-2]
+
+    forward_hooks_before = len(target_layer._forward_hooks)
+    backward_hooks_before = len(target_layer._backward_hooks)
+
+    with HybridGradCAM(model) as explainer:
+        assert explainer._closed is False
+        assert len(target_layer._forward_hooks) == forward_hooks_before + 1
+        assert len(target_layer._backward_hooks) == backward_hooks_before + 1
+
+    assert explainer._closed is True
+    assert len(target_layer._forward_hooks) == forward_hooks_before
+    assert len(target_layer._backward_hooks) == backward_hooks_before
+
+
+def test_gradcam_close_is_idempotent(model):
+    explainer = HybridGradCAM(model)
+
+    explainer.close()
+    explainer.close()
+
+    assert explainer._closed is True
+
+
+def test_gradcam_rejects_generation_after_close(model, sample):
+    explainer = HybridGradCAM(model)
+    explainer.close()
+
+    with pytest.raises(RuntimeError, match="after close"):
+        explainer.generate(sample)
+

@@ -26,6 +26,17 @@ class HybridGradCAM:
             self._save_gradients
         )
 
+        self._closed = False
+
+    def __enter__(self):
+        if self._closed:
+            raise RuntimeError("Cannot reuse a closed Grad-CAM explainer")
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
+        return False
+
     def _save_activations(self, module, inputs, output):
         self.activations = output.detach()
 
@@ -33,6 +44,9 @@ class HybridGradCAM:
         self.gradients = grad_output[0].detach()
 
     def generate(self, inputs, target_class=None):
+        if self._closed:
+            raise RuntimeError("Cannot generate Grad-CAM after close()")
+
         if not isinstance(inputs, torch.Tensor):
             raise TypeError("inputs must be a torch.Tensor")
 
@@ -56,6 +70,7 @@ class HybridGradCAM:
                 f"Expected input dimensions {expected_shape}, "
                 f"received {tuple(inputs.shape[1:])}"
             )
+
         self.model.eval()
         self.model.zero_grad(set_to_none=True)
 
@@ -148,5 +163,7 @@ class HybridGradCAM:
         return cam.detach()
 
     def close(self):
-        self.forward_hook.remove()
-        self.backward_hook.remove()
+        if not self._closed:
+            self.forward_hook.remove()
+            self.backward_hook.remove()
+            self._closed = True
