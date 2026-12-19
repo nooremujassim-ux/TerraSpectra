@@ -90,9 +90,8 @@ def main():
     features, target = dataset[sample_index]
     features = features.unsqueeze(0).to(device)
 
-    explainer = HybridGradCAM(model)
-
-    try:
+    # Context manager automatically removes Grad-CAM hooks.
+    with HybridGradCAM(model) as explainer:
         heatmap = explainer.generate(features)
 
         with torch.no_grad():
@@ -211,9 +210,6 @@ def main():
             print(path.name)
 
         print("\nExplainability generation completed.")
-
-    finally:
-        explainer.close()
 
 
 if __name__ == "__main__":
